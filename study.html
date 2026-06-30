@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>스터디 계획표 작성</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --sky: #87CEEB;
+      --sky-light: #e8f6fd;
+      --sky-mid: #b8e0f5;
+      --sky-dark: #4fa8d4;
+      --white: #ffffff;
+      --gray-100: #f5f9fc;
+      --gray-200: #e2eef5;
+      --gray-400: #9bbccc;
+      --gray-600: #5a7a8a;
+      --gray-800: #2c4a58;
+      --accent: #ff8c42;
+      --accent-light: #fff0e6;
+      --green: #52b788;
+      --green-light: #e8f5ee;
+      --red: #e05252;
+      --shadow: 0 4px 16px rgba(79,168,212,0.13);
+      --shadow-hover: 0 8px 28px rgba(79,168,212,0.22);
+      --radius: 16px;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Noto Sans KR', sans-serif;
+      background: linear-gradient(160deg, #ddf1fb 0%, #f0f9ff 50%, #ffffff 100%);
+      min-height: 100vh;
+      color: var(--gray-800);
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, var(--sky-dark) 0%, var(--sky) 100%);
+      color: white;
+      padding: 48px 24px 40px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: '';
+      position: absolute;
+      top: -40px; right: -60px;
+      width: 200px; height: 200px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 50%;
+    }
+    header::after {
+      content: '';
+      position: absolute;
+      bottom: -60px; left: -40px;
+      width: 250px; height: 250px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 50%;
+    }
+    header h1 { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.5px; position: relative; z-index: 1; }
+    header p  { margin-top: 8px; font-size: 1rem; opacity: 0.88; position: relative; z-index: 1; }
+    .header-stats {
+      display: flex; gap: 24px; justify-content: center; margin-top: 20px; flex-wrap: wrap;
+      position: relative; z-index: 1;
+    }
+    .stat-chip {
+      background: rgba(255,255,255,0.18);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 20px;
+      padding: 6px 18px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    /* ── MAIN ── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 28px 0 20px;
+    }
+    .toolbar h2 { font-size: 1.25rem; font-weight: 700; color: var(--gray-800); }
+    .btn-add {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 22px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; gap: 6px;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .btn-add:hover { background: #e07730; transform: translateY(-1px); }
+
+    /* ── GRID ── */
+    .study-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+      padding-bottom: 100px;
+    }
+
+    /* ── STUDY CARD ── */
+    .study-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: box-shadow 0.2s, transform 0.2s;
+    }
+    .study-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-3px); }
+
+    .card-header {
+      padding: 20px 20px 14px;
+      border-bottom: 1px solid var(--gray-200);
+    }
+    .card-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 0.72rem; font-weight: 700;
+      border-radius: 6px;
+      padding: 3px 8px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .badge-default { background: var(--sky-light); color: var(--sky-dark); }
+    .badge-custom  { background: var(--accent-light); color: var(--accent); }
+
+    .card-title { font-size: 1.08rem; font-weight: 700; line-height: 1.35; color: var(--gray-800); }
+    .card-meta { display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+
+    .tag {
+      background: var(--gray-100);
+      color: var(--gray-600);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .difficulty { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+    .diff-beginner { background: var(--green-light); color: var(--green); }
+    .diff-intermediate { background: #fff8e1; color: #d4a017; }
+    .diff-advanced { background: #fde8e8; color: var(--red); }
+
+    .card-desc { padding: 14px 20px; font-size: 0.88rem; color: var(--gray-600); line-height: 1.65; }
+
+    /* ── 카드 하단: 참여 버튼 ── */
+    .card-footer {
+      padding: 0 20px 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px;
+    }
+    .joined-badge {
+      font-size: 0.78rem; font-weight: 700;
+      color: var(--green);
+      background: var(--green-light);
+      border-radius: 8px;
+      padding: 5px 12px;
+      display: none;
+    }
+    .joined-badge.show { display: inline-block; }
+
+    .btn-join {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 20px;
+      font-size: 0.85rem; font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+      margin-left: auto;
+    }
+    .btn-join:hover { background: #e07730; transform: translateY(-1px); }
+    .btn-join.joined {
+      background: var(--gray-200);
+      color: var(--gray-600);
+    }
+    .btn-join.joined:hover { background: #d0e4ef; transform: none; }
+
+    /* ── ADD STUDY MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(44, 74, 88, 0.45);
+      backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--white);
+      border-radius: 20px;
+      padding: 32px;
+      width: 100%; max-width: 500px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.18);
+      animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .modal h3 { font-size: 1.2rem; font-weight: 800; margin-bottom: 6px; color: var(--gray-800); }
+    .modal .modal-sub { font-size: 0.82rem; color: var(--gray-400); margin-bottom: 20px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--gray-600); margin-bottom: 5px; }
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+      width: 100%;
+      border: 1.5px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      background: var(--gray-100);
+      color: var(--gray-800);
+      outline: none;
+      resize: vertical;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+    .form-group input:focus,
+    .form-group textarea:focus,
+    .form-group select:focus { border-color: var(--sky-dark); background: var(--white); }
+    .form-row { display: flex; gap: 10px; }
+    .form-row .form-group { flex: 1; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+    .btn-cancel {
+      background: var(--gray-100); color: var(--gray-600);
+      border: none; border-radius: 10px;
+      padding: 10px 20px; font-size: 0.9rem; font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-save {
+      background: var(--sky-dark); color: white;
+      border: none; border-radius: 10px;
+      padding: 10px 24px; font-size: 0.9rem; font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-save:hover { background: #3a8ab5; }
+    .btn-save.accent { background: var(--accent); }
+    .btn-save.accent:hover { background: #e07730; }
+
+    /* ── 상세보기 모달 ── */
+    .detail-modal {
+      background: var(--white);
+      border-radius: 20px;
+      padding: 32px;
+      width: 100%; max-width: 480px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.18);
+      animation: slideUp 0.25s ease;
+    }
+    .detail-modal h3 { font-size: 1.1rem; font-weight: 800; color: var(--gray-800); margin-bottom: 4px; }
+    .detail-modal .detail-sub {
+      font-size: 0.78rem; color: var(--gray-400); margin-bottom: 20px;
+    }
+    .detail-row {
+      margin-bottom: 14px;
+    }
+    .detail-label {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--sky-dark); margin-bottom: 5px;
+    }
+    .detail-value {
+      font-size: 0.9rem; color: var(--gray-800); line-height: 1.65;
+      background: var(--gray-100); border-radius: 10px;
+      padding: 10px 14px; white-space: pre-wrap; word-break: break-all;
+    }
+    .detail-value.empty { color: var(--gray-400); font-style: italic; }
+    .detail-dates {
+      display: flex; gap: 10px;
+    }
+    .detail-dates .detail-row { flex: 1; }
+
+    /* ── 계획서 모달 ── */
+    #planModal .study-name-chip {
+      display: inline-block;
+      background: var(--sky-light);
+      color: var(--sky-dark);
+      border-radius: 8px;
+      padding: 4px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    /* ── 우하단 플로팅 패널 ── */
+    .plan-panel {
+      position: fixed;
+      bottom: 28px; right: 24px;
+      z-index: 900;
+      width: 320px;
+      font-family: 'Segoe UI', 'Noto Sans KR', sans-serif;
+    }
+
+    .plan-panel-header {
+      background: var(--gray-800);
+      color: white;
+      border-radius: 14px 14px 0 0;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.2s;
+    }
+    .plan-panel-header:hover { background: #3a5f70; }
+    .plan-panel-header.collapsed { border-radius: 14px; }
+
+    .panel-title { font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .panel-count {
+      background: var(--accent);
+      border-radius: 20px;
+      padding: 2px 9px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .panel-toggle { font-size: 0.75rem; opacity: 0.7; transition: transform 0.2s; }
+    .plan-panel-header.collapsed .panel-toggle { transform: rotate(180deg); }
+
+    .plan-panel-body {
+      background: var(--white);
+      border: 1px solid var(--gray-200);
+      border-top: none;
+      border-radius: 0 0 14px 14px;
+      max-height: 380px;
+      overflow-y: auto;
+      transition: max-height 0.3s ease, opacity 0.2s;
+    }
+    .plan-panel-body.hidden { max-height: 0; overflow: hidden; opacity: 0; }
+
+    .plan-empty {
+      padding: 24px 16px;
+      text-align: center;
+      font-size: 0.83rem;
+      color: var(--gray-400);
+    }
+
+    .plan-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--gray-100);
+      transition: background 0.15s;
+    }
+    .plan-item:last-child { border-bottom: none; }
+    .plan-item-clickable {
+      cursor: pointer;
+    }
+    .plan-item-clickable:hover .plan-item-title { color: var(--sky-dark); }
+    .plan-item-clickable:hover .plan-item-goal { color: var(--gray-800); }
+
+    .plan-item-title { font-size: 0.85rem; font-weight: 700; color: var(--gray-800); margin-bottom: 3px; }
+    .plan-item-dates { font-size: 0.73rem; color: var(--sky-dark); font-weight: 600; margin-bottom: 3px; }
+    .plan-item-goal { font-size: 0.78rem; color: var(--gray-600); line-height: 1.4;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .plan-item-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .btn-plan-edit, .btn-plan-del {
+      font-size: 0.72rem; font-weight: 700;
+      border: none; border-radius: 6px;
+      padding: 3px 10px; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-plan-edit { background: var(--sky-light); color: var(--sky-dark); }
+    .btn-plan-edit:hover { background: var(--sky-mid); }
+    .btn-plan-del { background: #fde8e8; color: var(--red); }
+    .btn-plan-del:hover { background: #fbd0d0; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--gray-800); color: white;
+      border-radius: 12px; padding: 12px 24px;
+      font-size: 0.88rem; font-weight: 600;
+      z-index: 2000;
+      transition: transform 0.3s ease;
+      pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 24px;
+      font-size: 0.8rem;
+      color: var(--gray-400);
+      border-top: 1px solid var(--gray-200);
+    }
+
+    @media (max-width: 600px) {
+      header h1 { font-size: 1.6rem; }
+      .study-grid { grid-template-columns: 1fr; }
+      .modal { padding: 24px 18px; }
+      .plan-panel { width: calc(100vw - 32px); right: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>☁️ 스터디 계획표 작성</h1>
+  <p>이번 방학, 함께 성장해요. 스터디를 선택하고 나만의 계획서를 작성해보세요.</p>
+  <div class="header-stats">
+    <span class="stat-chip" id="stat-total">전체 스터디 0개</span>
+    <span class="stat-chip" id="stat-plans">내 계획서 0개</span>
+  </div>
+</header>
+
+<div class="container">
+  <div class="toolbar">
+    <h2>📚 스터디 목록</h2>
+    <button class="btn-add" onclick="openAddModal()">＋ 스터디 추가하기</button>
+  </div>
+  <div class="study-grid" id="studyGrid"></div>
+</div>
+
+<!-- 스터디 추가 모달 -->
+<div class="modal-overlay" id="addModalOverlay" onclick="closeAddOnBg(event)">
+  <div class="modal">
+    <h3>새 스터디 추가</h3>
+    <div class="form-group">
+      <label>스터디 제목 *</label>
+      <input type="text" id="newTitle" placeholder="예: Swift iOS 앱 개발 입문" maxlength="60" />
+    </div>
+    <div class="form-group">
+      <label>카테고리 태그</label>
+      <input type="text" id="newTag" placeholder="예: 프로그래밍, 디자인, 알고리즘" maxlength="30" />
+    </div>
+    <div class="form-group">
+      <label>난이도</label>
+      <select id="newDifficulty">
+        <option value="beginner">입문</option>
+        <option value="intermediate" selected>중급</option>
+        <option value="advanced">고급</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>스터디 소개 *</label>
+      <textarea id="newDesc" rows="4" placeholder="이 스터디에서 무엇을 배우는지 간단히 설명해 주세요." maxlength="300"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeAddModal()">취소</button>
+      <button class="btn-save" onclick="saveStudy()">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 계획서 작성/수정 모달 -->
+<div class="modal-overlay" id="planModalOverlay" onclick="closePlanOnBg(event)">
+  <div class="modal" id="planModal">
+    <h3 id="planModalTitle">스터디 참여 계획서</h3>
+    <p class="modal-sub">이 스터디에서 이루고 싶은 목표와 일정을 적어보세요.</p>
+    <div id="planStudyChip" class="study-name-chip"></div>
+    <input type="hidden" id="planStudyId" />
+    <input type="hidden" id="planEditIndex" value="-1" />
+    <div class="form-group">
+      <label>나의 목표 *</label>
+      <textarea id="planGoal" rows="3" placeholder="예: 8월까지 React로 미니 프로젝트 하나 완성하기" maxlength="300"></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>시작일</label>
+        <input type="date" id="planStart" />
+      </div>
+      <div class="form-group">
+        <label>종료 목표일</label>
+        <input type="date" id="planEnd" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>메모 / 세부 계획</label>
+      <textarea id="planMemo" rows="3" placeholder="매주 월·수·금 2시간, 유튜브 강의 + 실습 등..." maxlength="400"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closePlanModal()">취소</button>
+      <button class="btn-save accent" onclick="savePlan()">계획서 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 계획서 상세보기 모달 -->
+<div class="modal-overlay" id="detailModalOverlay" onclick="closeDetailOnBg(event)">
+  <div class="detail-modal">
+    <h3 id="detailTitle"></h3>
+    <p class="detail-sub" id="detailSub"></p>
+    <div class="detail-row">
+      <div class="detail-label">나의 목표</div>
+      <div class="detail-value" id="detailGoal"></div>
+    </div>
+    <div class="detail-dates">
+      <div class="detail-row">
+        <div class="detail-label">시작일</div>
+        <div class="detail-value" id="detailStart"></div>
+      </div>
+      <div class="detail-row">
+        <div class="detail-label">종료 목표일</div>
+        <div class="detail-value" id="detailEnd"></div>
+      </div>
+    </div>
+    <div class="detail-row" id="detailMemoRow">
+      <div class="detail-label">메모 / 세부 계획</div>
+      <div class="detail-value" id="detailMemo"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeDetailModal()">닫기</button>
+      <button class="btn-save accent" id="detailEditBtn" onclick="detailToEdit()">수정하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 토스트 -->
+<div class="toast" id="toast"></div>
+
+<!-- 우하단 플로팅 패널 -->
+<div class="plan-panel" id="planPanel">
+  <div class="plan-panel-header" id="panelHeader" onclick="togglePanel()">
+    <div class="panel-title">
+      📋 내 계획서
+      <span class="panel-count" id="panelCount">0</span>
+    </div>
+    <span class="panel-toggle">▲</span>
+  </div>
+  <div class="plan-panel-body hidden" id="panelBody">
+    <div class="plan-empty" id="panelEmpty">아직 참여한 스터디가 없어요.<br>카드의 참여 버튼을 눌러보세요!</div>
+    <div id="panelList"></div>
+  </div>
+</div>
+
+<footer>
+  바이브 코딩 방학 특강 · 유한대 · 2026 &nbsp;|&nbsp; 이상욱
+</footer>
+
+<script>
+// ── 기본 스터디 데이터 ───────────────────────────────────────────────────────
+const DEFAULT_STUDIES = [
+  { id: 'default-1', title: 'Java 기초 마스터하기', tag: 'Java · 백엔드', difficulty: 'beginner',
+    desc: '최근 가장 깊이 빠져든 언어 Java의 기초 문법부터 객체지향 개념까지 탄탄히 쌓는다. 클래스, 상속, 인터페이스, 컬렉션 프레임워크를 목표로 한다.', isDefault: true },
+  { id: 'default-2', title: 'React 프론트엔드 입문', tag: 'React · 프론트엔드', difficulty: 'intermediate',
+    desc: '배우고 싶다고 한 기술 1순위. 컴포넌트 구조, useState·useEffect 훅, 간단한 SPA 제작까지 실습 위주로 진행한다.', isDefault: true },
+  { id: 'default-3', title: 'C++ 심화 — 객체지향 & 메모리', tag: 'C++ · 심화', difficulty: 'advanced',
+    desc: '가장 자신 있는 언어 C++를 더 깊이 파고든다. 스마트 포인터, STL 컨테이너, 다형성, 템플릿을 학습하고 기존 게임 프로젝트 코드를 리팩토링해 본다.', isDefault: true },
+  { id: 'default-4', title: 'Python 게임 개발 완성하기', tag: 'Python · 게임', difficulty: 'intermediate',
+    desc: '가장 많은 시간을 투자한 파이썬 게임 프로젝트를 더 완성도 있게 다듬는다. pygame 라이브러리 활용, 게임 루프, 충돌 처리, 점수 시스템을 구현한다.', isDefault: true },
+  { id: 'default-5', title: 'GitHub 완전 정복 & 오픈소스 기여', tag: 'Git · 협업', difficulty: 'intermediate',
+    desc: '브랜치 전략, PR, 이슈 관리를 익히고 기존 프로젝트를 GitHub에 업로드한다. 더 나아가 Godot Engine 한국어 번역이나 good first issue 버그 픽스에 도전한다.', isDefault: true },
+  { id: 'default-6', title: 'Godot Engine으로 게임 만들기', tag: 'Godot · 게임엔진', difficulty: 'intermediate',
+    desc: '무료 오픈소스 게임 엔진 Godot로 2D 게임을 처음부터 만든다. GDScript(Python 유사 문법) 또는 C#으로 조작, 충돌, 씬 전환까지 구현해 완성된 게임을 GitHub에 배포한다.', isDefault: true },
+  { id: 'default-7', title: '알고리즘 & 코딩테스트 대비', tag: '알고리즘 · 취업', difficulty: 'intermediate',
+    desc: '프로그래머로서 취업 목표에 필수인 코딩테스트 준비. 정렬, 탐색, 스택/큐, DP 유형을 백준·프로그래머스로 매일 1~2문제 풀이한다.', isDefault: true },
+  { id: 'default-8', title: 'HTML · CSS · JavaScript 웹 기초', tag: '웹 · 프론트엔드', difficulty: 'beginner',
+    desc: '어려웠던 과목이었지만 극복 중인 HTML을 다시 탄탄히 다진다. 이번 방학 포트폴리오 사이트 제작에 직접 활용할 수 있도록 Flexbox, Grid, 기본 JS DOM 조작을 학습한다.', isDefault: true },
+  { id: 'default-9', title: '포트폴리오 사이트 완성 프로젝트', tag: '포트폴리오 · 실전', difficulty: 'intermediate',
+    desc: '현재 제작 중인 포트폴리오 index.html을 방학 중 완성한다. 100개 질문지 답변을 바탕으로 소개, 기술, 프로젝트, 연락처 섹션을 구성하고 GitHub Pages로 배포까지 마친다.', isDefault: true },
+  { id: 'default-10', title: 'IT 자격증 취득 — 정보처리기능사', tag: '자격증 · 취업', difficulty: 'intermediate',
+    desc: '단기 목표로 자격증 취득을 꼽은 만큼 정보처리기능사 또는 관련 자격증을 방학 중 집중 준비한다. 기출문제 분석, 오답 노트 작성, 모의고사 3회 이상 응시를 목표로 한다.', isDefault: true },
+];
+
+// ── 스토리지 ─────────────────────────────────────────────────────────────────
+const KEY_CUSTOM  = 'vibe_studies_custom';
+const KEY_PLANS   = 'vibe_plans';
+
+function loadCustom() {
+  try { return JSON.parse(localStorage.getItem(KEY_CUSTOM)) || []; } catch { return []; }
+}
+function saveCustom(list) { localStorage.setItem(KEY_CUSTOM, JSON.stringify(list)); }
+
+function loadPlans() {
+  try { return JSON.parse(localStorage.getItem(KEY_PLANS)) || []; } catch { return []; }
+}
+function savePlansData(list) { localStorage.setItem(KEY_PLANS, JSON.stringify(list)); }
+
+function getAllStudies() { return [...DEFAULT_STUDIES, ...loadCustom()]; }
+
+// ── 유틸 ─────────────────────────────────────────────────────────────────────
+function diffLabel(d) { return d === 'beginner' ? '입문' : d === 'intermediate' ? '중급' : '고급'; }
+function diffClass(d) { return d === 'beginner' ? 'diff-beginner' : d === 'intermediate' ? 'diff-intermediate' : 'diff-advanced'; }
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtDate(str) {
+  if (!str) return '';
+  const [y, m, d] = str.split('-');
+  return `${y}.${m}.${d}`;
+}
+
+// ── 스터디 카드 렌더 ──────────────────────────────────────────────────────────
+function renderStudies() {
+  const grid = document.getElementById('studyGrid');
+  const studies = getAllStudies();
+  const plans = loadPlans();
+  grid.innerHTML = '';
+
+  studies.forEach(study => {
+    const hasplan = plans.some(p => p.studyId === study.id);
+    const badgeCls = study.isDefault ? 'badge-default' : 'badge-custom';
+    const badgeTxt = study.isDefault ? '기본 스터디' : '커스텀 스터디';
+
+    const card = document.createElement('div');
+    card.className = 'study-card';
+    card.innerHTML = `
+      <div class="card-header">
+        <span class="card-badge ${badgeCls}">${badgeTxt}</span>
+        <div class="card-title">${escHtml(study.title)}</div>
+        <div class="card-meta">
+          <span class="tag">${escHtml(study.tag)}</span>
+          <span class="difficulty ${diffClass(study.difficulty)}">${diffLabel(study.difficulty)}</span>
+        </div>
+      </div>
+      <p class="card-desc">${escHtml(study.desc)}</p>
+      <div class="card-footer">
+        <span class="joined-badge${hasplan ? ' show' : ''}">✅ 참여 중</span>
+        <button class="btn-join${hasplan ? ' joined' : ''}" onclick="openPlanModal('${study.id}', '${escHtml(study.title)}')">
+          ${hasplan ? '계획서 수정' : '참여하기'}
+        </button>
+      </div>`;
+    grid.appendChild(card);
+  });
+
+  document.getElementById('stat-total').textContent = `전체 스터디 ${studies.length}개`;
+  renderPanel();
+}
+
+// ── 플로팅 패널 렌더 ──────────────────────────────────────────────────────────
+function renderPanel() {
+  const plans = loadPlans();
+  document.getElementById('panelCount').textContent = plans.length;
+  document.getElementById('stat-plans').textContent = `내 계획서 ${plans.length}개`;
+
+  const empty = document.getElementById('panelEmpty');
+  const list  = document.getElementById('panelList');
+
+  if (plans.length === 0) {
+    empty.style.display = 'block';
+    list.innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = plans.map((p, i) => `
+    <div class="plan-item">
+      <div class="plan-item-clickable" onclick="viewPlan(${i})">
+        <div class="plan-item-title">${escHtml(p.studyTitle)}</div>
+        ${p.startDate || p.endDate
+          ? `<div class="plan-item-dates">📅 ${fmtDate(p.startDate) || '?'} ~ ${fmtDate(p.endDate) || '?'}</div>`
+          : ''}
+        <div class="plan-item-goal">${escHtml(p.goal)}</div>
+      </div>
+      <div class="plan-item-actions">
+        <button class="btn-plan-edit" onclick="editPlan(${i})">수정</button>
+        <button class="btn-plan-del"  onclick="deletePlan(${i})">삭제</button>
+      </div>
+    </div>`).join('');
+}
+
+// ── 패널 토글 ────────────────────────────────────────────────────────────────
+function togglePanel() {
+  const body   = document.getElementById('panelBody');
+  const header = document.getElementById('panelHeader');
+  body.classList.toggle('hidden');
+  header.classList.toggle('collapsed');
+}
+
+// ── 계획서 모달 ──────────────────────────────────────────────────────────────
+function openPlanModal(studyId, studyTitle) {
+  const plans = loadPlans();
+  const idx   = plans.findIndex(p => p.studyId === studyId);
+
+  document.getElementById('planStudyId').value    = studyId;
+  document.getElementById('planEditIndex').value  = idx;
+  document.getElementById('planStudyChip').textContent = studyTitle;
+  document.getElementById('planModalTitle').textContent = idx >= 0 ? '계획서 수정' : '스터디 참여 계획서';
+
+  if (idx >= 0) {
+    const p = plans[idx];
+    document.getElementById('planGoal').value  = p.goal  || '';
+    document.getElementById('planStart').value = p.startDate || '';
+    document.getElementById('planEnd').value   = p.endDate   || '';
+    document.getElementById('planMemo').value  = p.memo  || '';
+  } else {
+    document.getElementById('planGoal').value  = '';
+    document.getElementById('planStart').value = '';
+    document.getElementById('planEnd').value   = '';
+    document.getElementById('planMemo').value  = '';
+  }
+
+  document.getElementById('planModalOverlay').classList.add('open');
+  document.getElementById('planGoal').focus();
+}
+
+function closePlanModal() {
+  document.getElementById('planModalOverlay').classList.remove('open');
+}
+function closePlanOnBg(e) {
+  if (e.target === document.getElementById('planModalOverlay')) closePlanModal();
+}
+
+function savePlan() {
+  const studyId    = document.getElementById('planStudyId').value;
+  const editIdx    = parseInt(document.getElementById('planEditIndex').value, 10);
+  const goal       = document.getElementById('planGoal').value.trim();
+  const startDate  = document.getElementById('planStart').value;
+  const endDate    = document.getElementById('planEnd').value;
+  const memo       = document.getElementById('planMemo').value.trim();
+  const studyTitle = document.getElementById('planStudyChip').textContent;
+
+  if (!goal) { showToast('목표를 입력해 주세요.'); return; }
+
+  const plans = loadPlans();
+  const entry = { studyId, studyTitle, goal, startDate, endDate, memo, savedAt: Date.now() };
+
+  if (editIdx >= 0) {
+    plans[editIdx] = entry;
+    showToast('계획서가 수정되었습니다!');
+  } else {
+    plans.push(entry);
+    showToast('계획서가 저장되었습니다!');
+  }
+
+  savePlansData(plans);
+  closePlanModal();
+  renderStudies();
+  // 패널 열기
+  const body   = document.getElementById('panelBody');
+  const header = document.getElementById('panelHeader');
+  if (body.classList.contains('hidden')) {
+    body.classList.remove('hidden');
+    header.classList.remove('collapsed');
+  }
+}
+
+let detailCurrentIdx = -1;
+
+function viewPlan(idx) {
+  const plans = loadPlans();
+  const p = plans[idx];
+  detailCurrentIdx = idx;
+
+  document.getElementById('detailTitle').textContent = p.studyTitle;
+  document.getElementById('detailSub').textContent =
+    p.savedAt ? `저장일: ${new Date(p.savedAt).toLocaleDateString('ko-KR')}` : '';
+
+  document.getElementById('detailGoal').textContent = p.goal || '';
+
+  const startEl = document.getElementById('detailStart');
+  const endEl   = document.getElementById('detailEnd');
+  startEl.textContent = fmtDate(p.startDate) || '미정';
+  endEl.textContent   = fmtDate(p.endDate)   || '미정';
+  startEl.classList.toggle('empty', !p.startDate);
+  endEl.classList.toggle('empty',   !p.endDate);
+
+  const memoEl  = document.getElementById('detailMemo');
+  const memoRow = document.getElementById('detailMemoRow');
+  if (p.memo) {
+    memoEl.textContent = p.memo;
+    memoEl.classList.remove('empty');
+    memoRow.style.display = 'block';
+  } else {
+    memoRow.style.display = 'none';
+  }
+
+  document.getElementById('detailModalOverlay').classList.add('open');
+}
+
+function closeDetailModal() {
+  document.getElementById('detailModalOverlay').classList.remove('open');
+}
+function closeDetailOnBg(e) {
+  if (e.target === document.getElementById('detailModalOverlay')) closeDetailModal();
+}
+function detailToEdit() {
+  closeDetailModal();
+  editPlan(detailCurrentIdx);
+}
+
+function editPlan(idx) {
+  const plans = loadPlans();
+  const p = plans[idx];
+  openPlanModal(p.studyId, p.studyTitle);
+}
+
+function deletePlan(idx) {
+  const plans = loadPlans();
+  plans.splice(idx, 1);
+  savePlansData(plans);
+  showToast('계획서가 삭제되었습니다.');
+  renderStudies();
+}
+
+// ── 스터디 추가 모달 ──────────────────────────────────────────────────────────
+function openAddModal() {
+  document.getElementById('addModalOverlay').classList.add('open');
+  document.getElementById('newTitle').focus();
+}
+function closeAddModal() {
+  document.getElementById('addModalOverlay').classList.remove('open');
+  ['newTitle','newTag','newDesc'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('newDifficulty').value = 'intermediate';
+}
+function closeAddOnBg(e) {
+  if (e.target === document.getElementById('addModalOverlay')) closeAddModal();
+}
+function saveStudy() {
+  const title = document.getElementById('newTitle').value.trim();
+  const tag   = document.getElementById('newTag').value.trim()  || '기타';
+  const diff  = document.getElementById('newDifficulty').value;
+  const desc  = document.getElementById('newDesc').value.trim();
+  if (!title) { showToast('스터디 제목을 입력해 주세요.'); return; }
+  if (!desc)  { showToast('스터디 소개를 입력해 주세요.'); return; }
+  const customs = loadCustom();
+  customs.push({ id: 'custom-' + Date.now(), title, tag, difficulty: diff, desc, isDefault: false });
+  saveCustom(customs);
+  closeAddModal();
+  renderStudies();
+  showToast('새 스터디가 추가되었습니다!');
+}
+
+// ── 토스트 ───────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+// ── ESC 닫기 ─────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeDetailModal(); closePlanModal(); closeAddModal(); }
+});
+
+// ── 초기화 ───────────────────────────────────────────────────────────────────
+renderStudies();
+</script>
+</body>
+</html>
